@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Secure System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    body { font-family: Arial; background:#f4f4f4; padding:20px }
+    .box { background:#fff; padding:20px; max-width:400px; margin:auto; border-radius:8px }
+    input, button { width:100%; padding:10px; margin-top:10px }
+    button { background:#007bff; color:white; border:none; cursor:pointer }
+    button:hover { opacity:0.9 }
+    .hidden { display:none }
+  </style>
+</head>
+
+<body>
+
+<div class="box" id="loginBox">
+  <h2>Login / Register</h2>
+  <input id="email" type="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <button onclick="register()">Register</button>
+</div>
+
+<div class="box hidden" id="appBox">
+  <h2>Your Data (Saved Forever)</h2>
+  <input id="dataInput" placeholder="Write something">
+  <button onclick="saveData()">Save</button>
+  <ul id="dataList"></ul>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+  const firebaseConfig = {
+  apiKey: "لێرە دابنێ",
+  authDomain: "لێرە دابنێ",
+  projectId: "لێرە دابنێ",
+  storageBucket: "لێرە دابنێ",
+  messagingSenderId: "لێرە دابنێ",
+  appId: "لێرە دابنێ"
+};
+
+  firebase.initializeApp(firebaseConfig);
+
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  function login() {
+    auth.signInWithEmailAndPassword(
+      email.value, password.value
+    ).catch(e => alert(e.message));
+  }
+
+  function register() {
+    auth.createUserWithEmailAndPassword(
+      email.value, password.value
+    ).catch(e => alert(e.message));
+  }
+
+  function logout() {
+    auth.signOut();
+  }
+
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      loginBox.classList.add("hidden");
+      appBox.classList.remove("hidden");
+      loadData();
+    } else {
+      loginBox.classList.remove("hidden");
+      appBox.classList.add("hidden");
+    }
+  });
+
+  function saveData() {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    db.collection("users")
+      .doc(user.uid)
+      .collection("data")
+      .add({
+        text: dataInput.value,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+    dataInput.value = "";
+  }
+
+  function loadData() {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    db.collection("users")
+      .doc(user.uid)
+      .collection("data")
+      .orderBy("createdAt", "desc")
+      .onSnapshot(snapshot => {
+        dataList.innerHTML = "";
+        snapshot.forEach(doc => {
+          const li = document.createElement("li");
+          li.textContent = doc.data().text;
+          dataList.appendChild(li);
+        });
+      });
+  }
+</script>
+
+</body>
+</html>
